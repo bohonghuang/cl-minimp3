@@ -26,8 +26,6 @@
 
 (in-package #:cl-minimp3)
 
-(declaim (optimize (speed 3) (safety 1) (debug 0) (space 0) (compilation-speed 0)))
-
 (deftype u8 () '(unsigned-byte 8))
 (deftype u16 () '(unsigned-byte 16))
 (deftype u32 () '(unsigned-byte 32))
@@ -1710,7 +1708,8 @@ Return samples per channel. NIL PCM inspects the header without decoding."
   (padding 0 :type i32))
 
 ;; Lisp helper: io-seek-ok-p
-(declaim (ftype (function (mp3dec-io u64) (values boolean &optional)) io-seek-ok-p))
+(declaim (ftype (function (mp3dec-io u64) (values boolean &optional)) io-seek-ok-p)
+         (inline io-seek-ok-p))
 (defun io-seek-ok-p (io position)
   (zerop (the i32 (funcall (mp3dec-io-seek io) position))))
 
@@ -1812,10 +1811,13 @@ Return samples per channel. NIL PCM inspects the header without decoding."
         1))))
 
 ;; Lisp helper: trim-vbr-samples
-(declaim (ftype (function (u64 i32 i32) (values u64 &optional)) trim-vbr-samples))
+(declaim (ftype (function (u64 i32 i32) (values u64 &optional)) trim-vbr-samples)
+         (inline trim-vbr-samples))
 (defun trim-vbr-samples (samples delay padding)
-  (when (>= samples delay) (decf samples delay))
-  (when (<= 1 padding samples) (decf samples padding))
+  (when (>= samples delay)
+    (setf samples (the u64 (- samples delay))))
+  (when (<= 1 padding samples)
+    (setf samples (the u64 (- samples padding))))
   samples)
 
 (declaim (ftype (function ((or null mp3dec-io) (or null octets) size-t) (values i32 &optional)) mp3dec-detect-cb))
